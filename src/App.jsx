@@ -2,7 +2,10 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import Login from "./pages/Login/Login";
 import Inbox from "./pages/Inbox/Inbox";
+import Employees from "./pages/Employees/Employees";
+
 import ProtectedRoute from "./components/common/ProtectedRoute";
+import AdminRoute from "./components/common/AdminRoute";
 
 function App() {
   return (
@@ -11,6 +14,10 @@ function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/inbox" element={<Inbox />} />
+
+        <Route element={<AdminRoute />}>
+          <Route path="/employees" element={<Employees />} />
+        </Route>
       </Route>
 
       <Route path="/" element={<Navigate to="/inbox" replace />} />

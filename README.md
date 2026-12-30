@@ -1,3 +1,159 @@
+https://github.com/pujaalahane-prog/teamInbox--frontend.git
+
+
+
+
+
+# Real-Time Chat Application — Frontend
+
+A real-time chat application built using **React.js, JavaScript, and Socket.IO Client**, with a Node.js backend. The application allows users to send and receive messages instantly without making a separate REST API request for every new message.
+
+## 1. Project Overview
+
+This project demonstrates how to build a real-time messaging application using client-server communication.
+
+### Features
+
+- Real-time message sending and receiving.
+- Two-way communication between frontend and backend.
+- Socket.IO event-based communication.
+- React state management for displaying messages.
+- Live updates across multiple connected browser windows.
+- Integration with a Node.js and Express backend.
+- Can be extended with MongoDB for persistent message storage.
+
+> Note: Features such as login, chat history, typing indicators, and user authentication must be implemented separately if they are not already present in the project.
+
+## 2. Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| React.js | Builds the user interface |
+| JavaScript | Application logic |
+| Vite | Frontend development server and build tool |
+| Socket.IO Client | Real-time communication with the server |
+| Node.js | Backend JavaScript runtime |
+| Express.js | Backend HTTP server and REST APIs |
+| Socket.IO | Real-time event-based communication on the backend |
+| MongoDB | Optional database for storing messages |
+
+## 3. Prerequisites
+
+Install the following before starting the project:
+
+- Node.js (LTS version recommended).
+- npm, which comes with Node.js.
+- Visual Studio Code or another code editor.
+- Git, if you are cloning the project from a repository.
+
+Check your installation:
+
+```bash
+node -v
+npm -v
+```
+
+Both commands should display installed versions.
+
+## 4. Project Structure
+
+A typical project structure is:
+
+```text
+realtime-chat/
+│
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── components/
+│   │   │   └── Chat.jsx
+│   │   ├── App.jsx
+│   │   ├── main.jsx
+│   │   └── index.css
+│   ├── .env
+│   ├── package.json
+│   └── README.md
+│
+└── backend/
+    ├── models/
+    │   └── Message.js
+    ├── routes/
+    ├── server.js
+    ├── .env
+    └── package.json
+```
+
+The structure above is an example. Your actual folders and files may differ.
+
+### Frontend files
+
+- `src/main.jsx`: Entry point that renders the React application.
+- `src/App.jsx`: Main application component.
+- `src/components/Chat.jsx`: Chat interface and Socket.IO client logic.
+- `src/index.css`: Application styling.
+- `.env`: Frontend environment variables.
+- `package.json`: Dependencies and npm scripts.
+
+### Backend files
+
+- `server.js`: Creates the Express and Socket.IO server.
+- `models/Message.js`: Optional MongoDB message model.
+- `routes/`: REST API routes, such as fetching chat history.
+- `.env`: Backend configuration, such as the port and database connection string.
+
+## 5. Installation and Setup
+
+### Step 1: Open the project
+
+Open your project folder in Visual Studio Code.
+
+If you have separate frontend and backend folders, open two terminals.
+
+### Step 2: Install frontend dependencies
+
+Navigate to the frontend directory:
+
+```bash
+cd frontend
+npm install
+```
+
+Install Socket.IO Client if it is not already included:
+
+```bash
+npm install socket.io-client
+```
+
+If the project uses Vite, React, and other libraries, `npm install` installs the dependencies declared in `package.json`.
+
+### Step 3: Configure the frontend environment
+
+Create a `.env` file in the frontend root directory:
+
+```env
+VITE_SOCKET_URL=http://localhost:5000
+```
+
+Vite exposes frontend environment variables prefixed with `VITE_`.
+
+Use the variable in your code:
+
+```javascript
+import { io } from "socket.io-client";
+
+const socket =
+
+
+
+
+
+
+
+
+
+
+
+
 1. आतापर्यंत पूर्ण केलेलं काम
 Completed / Working
 A. Backend setup
