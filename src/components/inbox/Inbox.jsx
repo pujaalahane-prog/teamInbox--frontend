@@ -10,7 +10,8 @@ function Inbox() {
   const navigate = useNavigate();
 
   const [selectedConversation, setSelectedConversation] = useState(null);
-
+  // Store the message ID selected from Starred Messages
+  const [targetMessageId, setTargetMessageId] = useState(null);
   const employee = authService.getCurrentEmployee();
 
   const handleLogout = () => {
@@ -18,9 +19,10 @@ function Inbox() {
     navigate("/login", { replace: true });
   };
 
-  const handleSelectConversation = (conversation) => {
-    setSelectedConversation(conversation);
-  };
+const handleSelectConversation = (conversation, messageId = null) => {
+  setSelectedConversation(conversation);
+  setTargetMessageId(messageId);
+};
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-gray-100">
@@ -61,11 +63,12 @@ function Inbox() {
       </header>
 
       {/* Main Inbox */}
-      <main className="min-h-0 flex-1 p-3 sm:p-4">
-        <div className="flex h-full min-h-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+      {/* Main Inbox */}
+      <main className="min-h-0 flex-1 overflow-hidden">
+        <div className="flex h-full min-h-0 overflow-hidden border-t border-gray-200 bg-white">
           {/* Conversation Sidebar */}
           <aside
-            className={`h-full w-full shrink-0 border-r border-gray-200 sm:w-80 lg:w-96 ${
+            className={`h-full w-full shrink-0 border-r border-gray-200 sm:w-[320px] md:w-[35%] lg:w-[380px] xl:w-[400px] ${
               selectedConversation ? "hidden sm:block" : "block"
             }`}
           >
@@ -81,7 +84,11 @@ function Inbox() {
               selectedConversation ? "block" : "hidden sm:block"
             }`}
           >
-            <ChatWindow conversation={selectedConversation} />
+            <ChatWindow
+              conversation={selectedConversation}
+              onBack={() => setSelectedConversation(null)}
+              targetMessageId={targetMessageId}
+            />
           </section>
         </div>
       </main>

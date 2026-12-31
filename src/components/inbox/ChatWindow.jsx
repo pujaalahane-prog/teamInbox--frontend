@@ -1,17 +1,34 @@
 
-import { MessageCircle, Phone, User, LoaderCircle } from "lucide-react";
+import {
+  MessageCircle,
+  Phone,
+  User,
+  LoaderCircle,
+  ArrowLeft,
+} from "lucide-react";
 import MessageInput from "./MessageInput";
 import {
   useConversationMessages,
   useMarkConversationAsRead,
+  useToggleStarMessage,
 } from "../../hooks/useWhatsApp";
 import MessageBubble from "./MessageBubble";
 import { useEffect, useRef, useState } from "react";
-function ChatWindow({ conversation }) {
+function ChatWindow({ conversation, onBack, targetMessageId }) {
   const bottomRef = useRef(null);
   // Store messages that are currently being sent
   const [pendingMessages, setPendingMessages] = useState([]);
+  // Highlight the selected starred message
+  const [highlightedMessageId, setHighlightedMessageId] = useState(null);
+  // Handle Star / Unstar message action
+  const { mutate: toggleStarMessage } = useToggleStarMessage();
 
+  // Call backend API using the selected message ID
+  const handleStarMessage = (message) => {
+    if (!message?._id) return;
+
+    toggleStarMessage(message._id);
+  };
   // Keep temporary attachment preview URLs for cleanup
   const pendingUrlsRef = useRef(new Map());
 
@@ -115,6 +132,30 @@ function ChatWindow({ conversation }) {
   );
 
   const messages = data?.data?.messages || [];
+  // Scroll to the selected starred message
+  useEffect(() => {
+    if (!targetMessageId || isLoading || !messages.length) return;
+
+    const targetMessage = document.getElementById(`message-${targetMessageId}`);
+
+    if (!targetMessage) return;
+
+    // Highlight selected message
+    setHighlightedMessageId(targetMessageId);
+
+    // Scroll to the particular message
+    targetMessage.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+
+    // Remove highlight after 3 seconds
+    const timer = setTimeout(() => {
+      setHighlightedMessageId(null);
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [targetMessageId, messages, isLoading]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({
@@ -143,7 +184,7 @@ function ChatWindow({ conversation }) {
   return (
     <div className="flex h-full min-h-0 flex-col bg-gray-50">
       {/* Chat Header */}
-      <header className="flex h-[72px] shrink-0 items-center justify-between border-b border-gray-200 bg-white px-5">
+      <header className="flex h-[64px] shrink-0 items-center justify-between gap-2 border-b border-gray-200 bg-white px-3 sm:h-[72px] sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100">
             {customer?.profilePicture ? (
@@ -167,7 +208,15 @@ function ChatWindow({ conversation }) {
             </p>
           </div>
         </div>
-
+        {/* Mobile back button */}
+        <button
+          type="button"
+          onClick={onBack}
+          title="Back to conversations"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-700 hover:bg-gray-100 sm:hidden"
+        >
+          <ArrowLeft size={21} />
+        </button>
         <button
           type="button"
           title="Customer phone number"
@@ -183,7 +232,7 @@ function ChatWindow({ conversation }) {
       </header>
 
       {/* Message History */}
-      <main className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+      <main className="min-h-0 flex-1 overflow-y-auto px-2 py-3 sm:px-4 sm:py-4 lg:px-5 lg:py-5">
         {isLoading ? (
           <div className="flex h-full items-center justify-center">
             <LoaderCircle size={28} className="animate-spin text-gray-400" />
@@ -210,9 +259,18 @@ function ChatWindow({ conversation }) {
           <div className="mx-auto flex max-w-4xl flex-col gap-3">
             {/* Existing messages from MongoDB */}
             {messages.map((message) => (
-              <MessageBubble key={message._id} message={message} />
+              <div
+                key={message._id}
+                id={`message-${message._id}`}
+                className={`rounded-xl transition-all duration-500 ${
+                  highlightedMessageId === message._id
+                    ? "bg-yellow-100 ring-2 ring-yellow-400"
+                    : ""
+                }`}
+              >
+                <MessageBubble message={message} onStar={handleStarMessage} />
+              </div>
             ))}
-
             {/* Temporary messages currently being sent */}
             {pendingMessages.map((message) => (
               <MessageBubble key={message._id} message={message} />

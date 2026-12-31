@@ -53,4 +53,19 @@ export const whatsappService = {
 
     return response.data;
   },
+  // Star or Unstar a WhatsApp message
+  toggleStarMessage: async (messageId) => {
+    const response = await api.patch(`/whatsapp/messages/${messageId}/star`);
+
+    return response.data;
+  },
+
+  // Get all starred WhatsApp messages
+  getStarredMessages: async (params = {}) => {
+    const response = await api.get("/whatsapp/starred-messages", {
+      params,
+    });
+
+    return response.data;
+  },
 };

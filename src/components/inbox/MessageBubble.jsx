@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-
 import {
   Check,
   CheckCheck,
@@ -11,8 +10,9 @@ import {
   Play,
   Pause,
   Mic,
+  MoreVertical,
 } from "lucide-react";
-
+import MessageActionMenu from "./MessageActionMenu";
 // Convert bytes into a readable file size
 const formatFileSize = (bytes) => {
   if (!bytes || bytes <= 0) return "";
@@ -199,12 +199,102 @@ function AudioMessage({ attachment, isOutgoing }) {
   );
 }
 
-function MessageBubble({ message }) {
+function MessageBubble({ message, onStar, isHighlighted = false }) {
   // Identify whether the message was sent by an employee
   const isOutgoing = message.direction === "outgoing";
 
   // Get attachments associated with this message
   const attachments = message.attachments || [];
+
+  // Controls the visibility of the message action menu.
+  const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
+
+  // Stores the message container reference for menu positioning.
+  const messageRef = useRef(null);
+  // Copies the selected message text to the clipboard.
+  // No backend API is required because copying is handled by the browser.
+
+  // Copy message text or image to the system clipboard.
+  const handleCopyMessage = async (selectedMessage) => {
+    try {
+      // Get message text and attachments.
+      const messageText = selectedMessage?.message || "";
+      const messageAttachments = selectedMessage?.attachments || [];
+
+      // Find the first image attachment.
+      const imageAttachment = messageAttachments.find((attachment) => {
+        const mimeType = (attachment.mimeType || "").toLowerCase();
+
+        return mimeType.startsWith("image/") || attachment.fileType === "image";
+      });
+
+      // Copy image when an image attachment exists.
+      if (imageAttachment?.fileUrl) {
+        // Fetch image data from Cloudinary.
+        const response = await fetch(imageAttachment.fileUrl);
+
+        if (!response.ok) {
+          throw new Error("Unable to download image for copying.");
+        }
+
+        const imageBlob = await response.blob();
+
+        // Clipboard image data must be PNG.
+        let pngBlob = imageBlob;
+
+        if (imageBlob.type !== "image/png") {
+          const bitmap = await createImageBitmap(imageBlob);
+
+          const canvas = document.createElement("canvas");
+          canvas.width = bitmap.width;
+          canvas.height = bitmap.height;
+
+          const context = canvas.getContext("2d");
+
+          if (!context) {
+            bitmap.close();
+            throw new Error("Unable to process image.");
+          }
+
+          context.drawImage(bitmap, 0, 0);
+
+          pngBlob = await new Promise((resolve, reject) => {
+            canvas.toBlob((blob) => {
+              if (blob) {
+                resolve(blob);
+              } else {
+                reject(new Error("Image conversion failed."));
+              }
+            }, "image/png");
+          });
+
+          bitmap.close();
+        }
+
+        // Copy PNG image to system clipboard.
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "image/png": pngBlob,
+          }),
+        ]);
+
+        console.log("Image copied successfully.");
+        return;
+      }
+
+      // Copy text when no image attachment exists.
+      if (messageText.trim()) {
+        await navigator.clipboard.writeText(messageText);
+
+        console.log("Message copied successfully.");
+        return;
+      }
+
+      console.warn("No text or image available to copy.");
+    } catch (error) {
+      console.error("Copy Message Error:", error);
+    }
+  };
 
   // Format message creation time
   const formattedTime = message.createdAt
@@ -374,15 +464,47 @@ function MessageBubble({ message }) {
 
   return (
     <div
-      className={`flex w-full ${isOutgoing ? "justify-end" : "justify-start"}`}
+      id={`message-${message._id}`}
+      className={`group flex w-full ${
+        isOutgoing ? "justify-end" : "justify-start"
+      }`}
+      onContextMenu={(event) => {
+        // Prevent the browser's default right-click menu.
+        event.preventDefault();
+
+        // Open the action menu for the selected message.
+        setIsActionMenuOpen(true);
+      }}
     >
+      {/* Message bubble container */}
       <div
-        className={`max-w-[75%] min-w-[120px] rounded-xl px-3 py-2 shadow-sm ${
+        ref={messageRef}
+        className={`relative max-w-[75%] min-w-[120px] rounded-xl px-3 py-2 shadow-sm transition-all duration-500 ${
           isOutgoing
             ? "rounded-br-sm bg-green-100 text-gray-900"
             : "rounded-bl-sm border border-gray-200 bg-white text-gray-900"
-        }`}
+        } ${isHighlighted ? "ring-2 ring-yellow-400 shadow-lg" : ""}`}
       >
+        {/* Message action button - visible when hovering over a message */}
+        <button
+          type="button"
+          title="Message options"
+          aria-label="Open message options"
+          onClick={() => setIsActionMenuOpen((previous) => !previous)}
+          className="absolute -top-1 right-0 z-20 flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-600 opacity-0 shadow-sm transition hover:bg-gray-100 group-hover:opacity-100 focus:opacity-100"
+        >
+          <MoreVertical size={17} />
+        </button>
+
+        {/* Display the message action menu when requested */}
+        {isActionMenuOpen && (
+          <MessageActionMenu
+            message={message}
+            onStar={onStar}
+            onCopy={handleCopyMessage}
+            onClose={() => setIsActionMenuOpen(false)}
+          />
+        )}
         {/* Render all message attachments */}
         {attachments.length > 0 && (
           <div className="mb-2 space-y-2">
@@ -391,9 +513,20 @@ function MessageBubble({ message }) {
         )}
 
         {/* Display message text or media caption */}
+        {/* Display message text or media caption */}
         {message.message && (
           <p className="whitespace-pre-wrap break-words text-sm">
             {message.message}
+
+            {/* Show star beside text for text-only messages */}
+            {message.isStarred && attachments.length === 0 && (
+              <span
+                title="Starred message"
+                className="ml-2 inline-block align-middle text-[12px]"
+              >
+                ⭐
+              </span>
+            )}
           </p>
         )}
 
@@ -412,7 +545,14 @@ function MessageBubble({ message }) {
         )}
 
         {/* Display message time and delivery status */}
+        {/* Display star indicator, message time and delivery status */}
         <div className="mt-1 flex items-center justify-end gap-1">
+          {!message.message && message.isStarred && (
+            <span title="Starred message" className="mr-1 text-[12px] ">
+              ⭐
+            </span>
+          )}
+
           <span className="text-[10px] text-gray-500">{formattedTime}</span>
 
           {renderStatus()}

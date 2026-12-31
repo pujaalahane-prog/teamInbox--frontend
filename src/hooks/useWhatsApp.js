@@ -155,3 +155,32 @@ export const useSendMediaMessage = () => {
     },
   });
 };
+// ========================================
+// STAR / UNSTAR WHATSAPP MESSAGE
+// ========================================
+
+export const useToggleStarMessage = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    // Call backend API to star or unstar message
+    mutationFn: whatsappService.toggleStarMessage,
+
+    // Refresh message history after star status changes
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: whatsappKeys.all,
+      });
+    },
+  });
+};
+
+
+
+// Fetch all starred WhatsApp messages
+export const useStarredMessages = (params = {}) => {
+  return useQuery({
+    queryKey: [...whatsappKeys.all, "starred-messages", params],
+    queryFn: () => whatsappService.getStarredMessages(params),
+  });
+};

@@ -186,7 +186,7 @@ function MessageInput({
       // Change the temporary bubble status to failed
       onOptimisticError?.(tempId);
     }
-  };;
+  };
 
   // Press Enter to send; Shift + Enter creates a new line
   const handleKeyDown = (event) => {
@@ -194,6 +194,52 @@ function MessageInput({
       event.preventDefault();
       handleSend();
     }
+  };
+
+  // Handle images pasted directly from the clipboard.
+  const handlePaste = (event) => {
+    const clipboardItems = Array.from(event.clipboardData?.items || []);
+
+    // Find an image from the copied clipboard content.
+    const imageItem = clipboardItems.find((item) =>
+      item.type.startsWith("image/"),
+    );
+
+    // Allow normal text paste when clipboard has no image.
+    if (!imageItem) return;
+
+    const file = imageItem.getAsFile();
+
+    if (!file) return;
+
+    // Validate pasted image size.
+    if (file.size > 16 * 1024 * 1024) {
+      event.preventDefault();
+      alert("Image size cannot exceed 16 MB.");
+      return;
+    }
+
+    // Prevent the browser from pasting image data as text.
+    event.preventDefault();
+
+    // Give the pasted image a readable filename.
+    const pastedFile = new File(
+      [file],
+      `pasted-image-${Date.now()}.${file.type.split("/")[1] || "png"}`,
+      { type: file.type },
+    );
+
+    // Release the previous preview URL.
+    setPreviewUrl((previousUrl) => {
+      if (previousUrl) {
+        URL.revokeObjectURL(previousUrl);
+      }
+
+      return URL.createObjectURL(pastedFile);
+    });
+
+    // Store pasted image for the existing media upload flow.
+    setSelectedFile(pastedFile);
   };
 
   if (!conversation) return null;
@@ -283,6 +329,7 @@ function MessageInput({
           <textarea
             value={message}
             onChange={(event) => setMessage(event.target.value)}
+            onPaste={handlePaste}
             onKeyDown={handleKeyDown}
             placeholder={
               selectedFile ? "Add a caption..." : "Type a message..."
